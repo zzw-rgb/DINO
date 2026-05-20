@@ -7,7 +7,7 @@ from torchvision.transforms import InterpolationMode
 # 是否优先使用 GPU；如果本机没有 CUDA，训练脚本会自动退回 CPU。
 use_gpu = True
 
-# 默认使用第 0 张显卡；命令行 --gpu 会覆盖这里的设置。
+# 默认使用第 0 张显卡；命令行 --device 会覆盖这里的设置。
 gpu_name = 0
 
 # DINO 使用 timm 创建 backbone；默认选择较轻的 ViT-Tiny，方便在普通显卡上实验。

@@ -27,32 +27,35 @@ def create_run_dir(stage_name):
     return run_dir
 
 
-def get_device(gpu=None, use_gpu=None):
+def get_device(device=None, use_gpu=None, gpu=None):
     """根据命令行参数或 config 选择运行设备。"""
     import torch
 
-    gpu_is_explicit = gpu is not None
+    if device is None and gpu is not None:
+        device = gpu
 
-    if gpu is None:
-        gpu = config.gpu_name
+    device_is_explicit = device is not None
 
-    gpu_text = str(gpu).strip().lower()
-    if gpu_text in {"cpu", "none", "false", "-1"}:
+    if device is None:
+        device = config.gpu_name
+
+    device_text = str(device).strip().lower()
+    if device_text in {"cpu", "none", "false", "-1"}:
         return torch.device("cpu")
 
     if use_gpu is None:
-        use_gpu = config.use_gpu or gpu_is_explicit
+        use_gpu = config.use_gpu or device_is_explicit
 
     if not use_gpu or not torch.cuda.is_available():
         return torch.device("cpu")
 
-    if gpu_text.startswith("cuda:"):
-        gpu_text = gpu_text.split(":", 1)[1]
+    if device_text.startswith("cuda:"):
+        device_text = device_text.split(":", 1)[1]
 
     try:
-        gpu_index = int(gpu_text)
+        gpu_index = int(device_text)
     except ValueError as exc:
-        raise ValueError(f"--gpu must be an integer GPU id, cuda:<id>, cpu, or -1, got: {gpu}") from exc
+        raise ValueError(f"--device must be an integer GPU id, cuda:<id>, cpu, or -1, got: {device}") from exc
 
     gpu_count = torch.cuda.device_count()
     if gpu_index < 0 or gpu_index >= gpu_count:

@@ -42,7 +42,7 @@ python trainstage1.py --batch_size 32 --max_epoch 5
 指定显卡：
 
 ```powershell
-python trainstage1.py --gpu 1 --batch_size 32 --max_epoch 5
+python trainstage1.py --device 1 --batch_size 32 --max_epoch 5
 ```
 
 常用参数：
@@ -64,7 +64,7 @@ python trainstage2.py --batch_size 32 --max_epoch 5
 指定显卡：
 
 ```powershell
-python trainstage2.py --gpu 1 --batch_size 32 --max_epoch 5
+python trainstage2.py --device 1 --batch_size 32 --max_epoch 5
 ```
 
 手动指定 stage1 权重：
@@ -90,8 +90,8 @@ python test.py --batch_size 32
 指定显卡或强制 CPU：
 
 ```powershell
-python test.py --gpu 1 --batch_size 32
-python test.py --gpu cpu --batch_size 32
+python test.py --device 1 --batch_size 32
+python test.py --device cpu --batch_size 32
 ```
 
 手动指定 stage2 权重：

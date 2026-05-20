@@ -17,7 +17,7 @@ IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
 
 def get_device(args):
     """优先使用命令行指定的 GPU；没有 CUDA 时自动回退到 CPU。"""
-    return run_utils.get_device(args.gpu)
+    return run_utils.get_device(args.device)
 
 
 def load_stage2_state(path):
@@ -177,7 +177,7 @@ if __name__ == "__main__":
     parser.add_argument("--no_show", action="store_true", help="do not open OpenCV windows")
     parser.add_argument("--backbone", default=config.backbone_name, type=str, help="timm backbone name")
     parser.add_argument("--image_size", default=config.image_size, type=int, help="input image size")
-    parser.add_argument("--gpu", default=None, type=str, help="GPU id to use, e.g. 0/1; set cpu or -1 to force CPU")
+    parser.add_argument("--device", "--gpu", dest="device", default=None, type=str, help="device to use, e.g. 0, cuda:0, cpu, or -1")
 
     args = parser.parse_args()
     main(args)
