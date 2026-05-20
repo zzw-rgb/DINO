@@ -15,14 +15,9 @@ from utils import run_utils
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".bmp", ".webp")
 
 
-def get_device():
-    """优先使用配置中的 GPU；没有 CUDA 时自动回退到 CPU。"""
-    if torch.cuda.is_available() and config.use_gpu:
-        device = torch.device("cuda:" + str(config.gpu_name))
-        torch.backends.cudnn.benchmark = True
-    else:
-        device = torch.device("cpu")
-    return device
+def get_device(args):
+    """优先使用命令行指定的 GPU；没有 CUDA 时自动回退到 CPU。"""
+    return run_utils.get_device(args.gpu)
 
 
 def load_stage2_state(path):
@@ -146,7 +141,7 @@ def main(args):
     class_dataset = ImageFolder(root=config.train_data_path)
     index2class = class_dataset.classes
 
-    device = get_device()
+    device = get_device(args)
     model = load_stage2_model(args, len(index2class), device)
     image_paths = collect_image_paths(input_path, args.mode, args.recursive)
     transform = config.build_test_transform(args.image_size)
@@ -173,7 +168,7 @@ def main(args):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="DINO image prediction")
-    parser.add_argument("--pre_model", default=config.stage2_model, type=str, help="stage2 weights path or auto:stage2")
+    parser.add_argument("--pre_model", default=config.stage2_best_model, type=str, help="stage2 weights path")
     parser.add_argument("--input_path", default=None, type=str, help="image or folder path")
     parser.add_argument("--img_path", default="img_path", type=str, help="compatible alias for input path")
     parser.add_argument("--mode", default="auto", choices=["auto", "image", "folder"], help="prediction mode")
@@ -182,6 +177,7 @@ if __name__ == "__main__":
     parser.add_argument("--no_show", action="store_true", help="do not open OpenCV windows")
     parser.add_argument("--backbone", default=config.backbone_name, type=str, help="timm backbone name")
     parser.add_argument("--image_size", default=config.image_size, type=int, help="input image size")
+    parser.add_argument("--gpu", default=None, type=str, help="GPU id to use, e.g. 0/1; set cpu or -1 to force CPU")
 
     args = parser.parse_args()
     main(args)

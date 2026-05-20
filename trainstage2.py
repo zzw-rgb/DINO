@@ -10,14 +10,9 @@ from model import DINO
 from utils import run_utils
 
 
-def get_device():
-    """优先使用配置中的 GPU；没有 CUDA 时自动回退到 CPU。"""
-    if torch.cuda.is_available() and config.use_gpu:
-        device = torch.device("cuda:" + str(config.gpu_name))
-        torch.backends.cudnn.benchmark = True
-    else:
-        device = torch.device("cpu")
-    return device
+def get_device(args):
+    """优先使用命令行指定的 GPU；没有 CUDA 时自动回退到 CPU。"""
+    return run_utils.get_device(args.gpu)
 
 
 def evaluate(model, eval_data, device, num_classes):
@@ -74,7 +69,7 @@ def maybe_load_stage1(model, args):
 
 
 def train(args):
-    device = get_device()
+    device = get_device(args)
 
     train_dataset = ImageFolder(
         root=config.train_data_path,
@@ -169,6 +164,12 @@ def train(args):
             },
             latest_model_path,
         )
+        run_utils.mirror_weight_to_weights(
+            latest_model_path,
+            "stage2",
+            "latest",
+            run_dir=run_dir,
+        )
 
         should_eval = args.eval_interval > 0 and (epoch % args.eval_interval == 0 or epoch == args.max_epoch)
         if should_eval:
@@ -198,6 +199,12 @@ def train(args):
                 },
                 best_model_path,
             )
+            best_weight_targets = run_utils.mirror_weight_to_weights(
+                best_model_path,
+                "stage2",
+                "best",
+                run_dir=run_dir,
+            )
             run_utils.write_best_summary(
                 run_dir,
                 [
@@ -206,6 +213,7 @@ def train(args):
                     f"best_top1_acc: {best_top1 if best_top1 >= 0 else 'not_evaluated'}",
                     f"best_top5_acc: {top5 if top5 is not None else 'not_evaluated'}",
                     f"weights_path: {best_model_path}",
+                    f"weights_mirror: {best_weight_targets[0]}",
                 ],
             )
 
@@ -234,6 +242,7 @@ if __name__ == "__main__":
     parser.add_argument("--pretrained", action="store_true", help="initialize timm backbone with ImageNet weights before loading stage1")
     parser.add_argument("--lr", default=1e-3, type=float, help="learning rate")
     parser.add_argument("--weight_decay", default=0.05, type=float, help="weight decay")
+    parser.add_argument("--gpu", default=None, type=str, help="GPU id to use, e.g. 0/1; set cpu or -1 to force CPU")
 
     args = parser.parse_args()
     train(args)

@@ -7,7 +7,7 @@ from torchvision.transforms import InterpolationMode
 # 是否优先使用 GPU；如果本机没有 CUDA，训练脚本会自动退回 CPU。
 use_gpu = True
 
-# 默认使用第 0 张显卡。
+# 默认使用第 0 张显卡；命令行 --gpu 会覆盖这里的设置。
 gpu_name = 0
 
 # DINO 使用 timm 创建 backbone；默认选择较轻的 ViT-Tiny，方便在普通显卡上实验。
@@ -29,7 +29,7 @@ patch_size = 16
 train_data_path = os.path.join("dataset", "train")
 test_data_path = os.path.join("dataset", "test")
 
-# runs 保存每次训练的独立输出目录；weights 保留给旧路径兼容。
+# runs 保存每次训练的完整输出；weights 同步保存最新/最优权重，方便直接使用。
 save_path = "weights"
 run_path = "runs"
 
@@ -38,7 +38,7 @@ stage1_model = "auto:stage1"
 stage2_model = "auto:stage2"
 pre_model = stage2_model
 
-# 下面这些旧权重名字只用于兼容旧命令；新训练默认不再写到 weights 里。
+# 这些权重名字会在每次训练时更新，同时每个 run 的副本也会归档到 weights/stage*/。
 stage1_best_model = os.path.join(save_path, "model_stage1_best.pth")
 stage2_best_model = os.path.join(save_path, "model_stage2_best.pth")
 stage1_latest_model = os.path.join(save_path, "model_stage1_latest.pth")

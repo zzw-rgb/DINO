@@ -39,6 +39,12 @@ pip install -r requirements.txt
 python trainstage1.py --batch_size 32 --max_epoch 5
 ```
 
+指定显卡：
+
+```powershell
+python trainstage1.py --gpu 1 --batch_size 32 --max_epoch 5
+```
+
 常用参数：
 
 ```powershell
@@ -55,6 +61,12 @@ python trainstage1.py --backbone vit_tiny_patch16_224 --image_size 224 --local_c
 python trainstage2.py --batch_size 32 --max_epoch 5
 ```
 
+指定显卡：
+
+```powershell
+python trainstage2.py --gpu 1 --batch_size 32 --max_epoch 5
+```
+
 手动指定 stage1 权重：
 
 ```powershell
@@ -69,17 +81,28 @@ python trainstage2.py --train_encoder
 
 ## Test
 
+默认加载 `weights/model_stage2_best.pth`：
+
 ```powershell
 python test.py --batch_size 32
+```
+
+指定显卡或强制 CPU：
+
+```powershell
+python test.py --gpu 1 --batch_size 32
+python test.py --gpu cpu --batch_size 32
 ```
 
 手动指定 stage2 权重：
 
 ```powershell
-python test.py --pre_model runs/stage2/20260519_174000_123456/model_stage2_best.pth
+python test.py --pre_model weights/model_stage2_best.pth
 ```
 
 ## Predict Images
+
+默认加载 `weights/model_stage2_best.pth`。
 
 识别单张图片：
 
@@ -98,3 +121,20 @@ python main.py --input_path img_path --mode folder --no_show
 ```powershell
 python main.py --input_path img_path --mode folder --save_dir result --no_show
 ```
+
+## Weights
+
+每次训练仍会把完整记录保存在 `runs/stage1/...` 或 `runs/stage2/...`，同时会把权重同步到 `weights`：
+
+```text
+weights/model_stage1_best.pth
+weights/model_stage1_latest.pth
+weights/model_stage2_best.pth
+weights/model_stage2_latest.pth
+weights/stage1/<run_id>_best.pth
+weights/stage1/<run_id>_latest.pth
+weights/stage2/<run_id>_best.pth
+weights/stage2/<run_id>_latest.pth
+```
+
+`model_*_best.pth` 会指向最近一次训练得到的最优权重；`weights/stage*/` 里会保留每次 run 的副本。

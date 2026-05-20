@@ -1,4 +1,5 @@
 import json
+import shutil
 from datetime import datetime
 from pathlib import Path
 
@@ -24,6 +25,64 @@ def create_run_dir(stage_name):
 
     run_dir.mkdir(parents=True, exist_ok=False)
     return run_dir
+
+
+def get_device(gpu=None, use_gpu=None):
+    """根据命令行参数或 config 选择运行设备。"""
+    import torch
+
+    gpu_is_explicit = gpu is not None
+
+    if gpu is None:
+        gpu = config.gpu_name
+
+    gpu_text = str(gpu).strip().lower()
+    if gpu_text in {"cpu", "none", "false", "-1"}:
+        return torch.device("cpu")
+
+    if use_gpu is None:
+        use_gpu = config.use_gpu or gpu_is_explicit
+
+    if not use_gpu or not torch.cuda.is_available():
+        return torch.device("cpu")
+
+    if gpu_text.startswith("cuda:"):
+        gpu_text = gpu_text.split(":", 1)[1]
+
+    try:
+        gpu_index = int(gpu_text)
+    except ValueError as exc:
+        raise ValueError(f"--gpu must be an integer GPU id, cuda:<id>, cpu, or -1, got: {gpu}") from exc
+
+    gpu_count = torch.cuda.device_count()
+    if gpu_index < 0 or gpu_index >= gpu_count:
+        raise ValueError(f"GPU cuda:{gpu_index} is not available. This machine has {gpu_count} CUDA device(s).")
+
+    device = torch.device(f"cuda:{gpu_index}")
+    torch.cuda.set_device(device)
+    torch.backends.cudnn.benchmark = True
+    return device
+
+
+def mirror_weight_to_weights(source_path, stage_name, kind, run_dir=None):
+    """把 run 目录里的权重同步一份到 weights，方便直接找到最新/最优权重。"""
+    source_path = Path(source_path)
+    if not source_path.is_file():
+        raise FileNotFoundError(f"cannot mirror missing weight file: {source_path}")
+
+    weights_root = _resolve(config.save_path)
+    weights_root.mkdir(parents=True, exist_ok=True)
+
+    targets = [weights_root / f"model_{stage_name}_{kind}.pth"]
+    if run_dir is not None:
+        archive_dir = weights_root / stage_name
+        archive_dir.mkdir(parents=True, exist_ok=True)
+        targets.append(archive_dir / f"{Path(run_dir).name}_{kind}.pth")
+
+    for target in targets:
+        shutil.copy2(source_path, target)
+
+    return targets
 
 
 def reset_run_dir(stage_name):

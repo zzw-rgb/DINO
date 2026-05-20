@@ -11,14 +11,9 @@ from utils import loaddataset
 from utils import run_utils
 
 
-def get_device():
-    """优先使用配置中的 GPU；没有 CUDA 时自动回退到 CPU。"""
-    if torch.cuda.is_available() and config.use_gpu:
-        device = torch.device("cuda:" + str(config.gpu_name))
-        torch.backends.cudnn.benchmark = True
-    else:
-        device = torch.device("cpu")
-    return device
+def get_device(args):
+    """优先使用命令行指定的 GPU；没有 CUDA 时自动回退到 CPU。"""
+    return run_utils.get_device(args.gpu)
 
 
 def cosine_scheduler(start_value, end_value, total_steps):
@@ -84,7 +79,7 @@ def save_checkpoint(path, model, criterion, args, epoch, loss):
 
 
 def train(args):
-    device = get_device()
+    device = get_device(args)
 
     # DINO stage1 不使用类别标签，而是对每张图片生成多张随机视图做自监督学习。
     train_dataset = loaddataset.PreDataset(
@@ -190,17 +185,30 @@ def train(args):
         run_utils.write_values(run_dir / "stage1_loss.txt", losses)
         run_utils.plot_curve(losses, "Stage1 DINO Loss", "loss", run_dir / "stage1_loss.png")
         save_checkpoint(latest_model_path, model, criterion, args, epoch, epoch_loss)
+        run_utils.mirror_weight_to_weights(
+            latest_model_path,
+            "stage1",
+            "latest",
+            run_dir=run_dir,
+        )
 
         is_best = epoch_loss < best_loss
         if epoch_loss < best_loss:
             best_loss = epoch_loss
             save_checkpoint(best_model_path, model, criterion, args, epoch, best_loss)
+            best_weight_targets = run_utils.mirror_weight_to_weights(
+                best_model_path,
+                "stage1",
+                "best",
+                run_dir=run_dir,
+            )
             run_utils.write_best_summary(
                 run_dir,
                 [
                     f"best_epoch: {epoch}",
                     f"best_loss: {best_loss}",
                     f"weights_path: {best_model_path}",
+                    f"weights_mirror: {best_weight_targets[0]}",
                 ],
             )
 
@@ -231,6 +239,7 @@ if __name__ == "__main__":
     parser.add_argument("--lr", default=5e-4, type=float, help="learning rate")
     parser.add_argument("--weight_decay", default=0.04, type=float, help="weight decay")
     parser.add_argument("--clip_grad", default=3.0, type=float, help="gradient clipping max norm, 0 disables it")
+    parser.add_argument("--gpu", default=None, type=str, help="GPU id to use, e.g. 0/1; set cpu or -1 to force CPU")
     parser.add_argument("--pretrained", action="store_true", help="initialize timm backbone with ImageNet weights")
     parser.add_argument("--no_norm_last_layer", action="store_true", help="do not freeze DINO head weight norm scale")
 
